@@ -544,6 +544,7 @@ private fun QueueList(
     val drag = remember { QueueDrag() }
     LaunchedEffect(entries) { if (!drag.held) drag.order = null }
     val rows = drag.order ?: entries
+    val single = rows.size <= 1
     // Above the current row, as the rows stand, is what played.
     val now = rows.indexOfFirst { it.item == current }.coerceAtLeast(0)
     // A handle's gesture outlives the composition it started in: it reads the rows as they are,
@@ -685,11 +686,13 @@ private fun QueueList(
                         offset = { if (dragged) drag.offset else 0f },
                         onClick = { if (kind != Kind.CURRENT) actions.play(row) },
                         onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            menuFor = row.item
+                            if (moves.isNotEmpty()) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                menuFor = row.item
+                            }
                         },
                         // A row dragged among those played keeps its handle, and its gesture.
-                        handle = if (kind == Kind.PLAYED && !dragged) {
+                        handle = if (single || (kind == Kind.PLAYED && !dragged)) {
                             null
                         } else {
                             {
